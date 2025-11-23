@@ -27,19 +27,20 @@ Edviron is a full-stack application designed to simplify school fee management w
 
 ### Key Features
 
-- **Multi-channel Payments**: UPI, cards, net banking, and offline methods
+- **Mock Payment Gateway**: Built-in payment gateway for testing with OTP verification
 - **Real-time Analytics**: Comprehensive dashboards with financial insights
 - **Fee Structure Management**: Complex fee structures with components, discounts, and scholarships
 - **Parent Portal**: Simple interface for parents to view and make payments
-- **Automated Reminders**: SMS, email, and WhatsApp notifications
+- **Webhook Integration**: Automatic payment status updates via webhooks
 - **Instant Reconciliation**: Automatic payment processing with digital receipts
 
 ## Repository Structure
 
-The repository is organized into two main parts:
+The repository is organized into three main services:
 
 - [**Frontend**](./fe/README.md): Next.js application with a modern UI
 - [**Backend**](./backend/README.md): Node.js/Express API with MongoDB database
+- [**Payment Gateway**](./payment-gateway/README.md): Mock payment gateway service for testing (TypeScript + Bun.js)
 
 ## Tech Stack
 
@@ -54,6 +55,12 @@ The repository is organized into two main parts:
 - Express.js
 - MongoDB with Prisma ORM
 - JWT authentication
+
+### Payment Gateway
+- Bun.js runtime
+- Express.js
+- TypeScript
+- Mock OTP-based payment verification
 
 ## Quick Start
 
@@ -79,14 +86,29 @@ bun dev
 ```
 API will be available at http://localhost:4000
 
-### Docker Compose (Both Services)
+### Payment Gateway Setup
+```bash
+cd payment-gateway
+bun install
+bun dev
+```
+Payment Gateway will be available at http://localhost:5001
+
+### Docker Compose (All Services)
 ```bash
 docker-compose up -d
 ```
 
+This will start all three services:
+- Frontend: http://localhost:3000
+- Backend: http://localhost:4000
+- Payment Gateway: http://localhost:5001
+
 ## Environment Setup
 
-Create appropriate `.env` files in both frontend and backend directories. See the respective READMEs for details.
+Create appropriate `.env` files in all three service directories. See the respective READMEs for details.
+
+For detailed setup instructions and testing the payment gateway, see [Payment Gateway Setup Guide](./PAYMENT_GATEWAY_SETUP.md).
 
 ## Deployment
 

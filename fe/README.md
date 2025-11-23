@@ -85,8 +85,7 @@ Create a `.env.local` file in the root directory with the following variables:
 
 ```
 NEXT_PUBLIC_API_URL=https://edbe.itsyash.space
-NEXT_PUBLIC_PG_API_URL=https://dev-vanilla.edviron.com/erp
-NEXT_PUBLIC_PG_KEY=edvtest01
+NEXT_PUBLIC_PAYMENT_GATEWAY_URL=http://localhost:5001
 ```
 
 ## Building for Production

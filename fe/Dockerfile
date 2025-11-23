@@ -17,6 +17,14 @@ RUN if ! grep -q "output: 'standalone'" next.config.js; then \
     mv temp-config.js next.config.js; \
     fi
 
+# Accept build arguments for Next.js public environment variables
+ARG NEXT_PUBLIC_API_URL=http://localhost:4000
+ARG NEXT_PUBLIC_PAYMENT_GATEWAY_URL=http://localhost:5001
+
+# Set environment variables for the build
+ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
+ENV NEXT_PUBLIC_PAYMENT_GATEWAY_URL=${NEXT_PUBLIC_PAYMENT_GATEWAY_URL}
+
 # Build the application
 RUN bun run build
 
