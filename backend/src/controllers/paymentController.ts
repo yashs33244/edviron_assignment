@@ -6,10 +6,7 @@ import axios from 'axios';
 
 // Default values
 const DEFAULT_SCHOOL_ID = process.env.SCHOOL_ID || '65b0e6293e9f76a9694d84b4';
-const PG_KEY = process.env.PG_KEY || 'edvtest01';
 const DEFAULT_TRUSTEE_ID = process.env.TRUSTEE_ID || '65b0e552dd31950a9b41c5ba';
-const PG_API_URL = process.env.PG_API_URL || 'https://dev-vanilla.edviron.com/erp';
-const API_KEY = process.env.API_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0cnVzdGVlSWQiOiI2NWIwZTU1MmRkMzE5NTBhOWI0MWM1YmEiLCJJbmRleE9mQXBpS2V5Ijo2LCJpYXQiOjE3MTE2MjIyNzAsImV4cCI6MTc0MzE3OTg3MH0.Rye77Dp59GGxwCmwWekJHRj6edXWJnff9finjMhxKuw';
 const DEFAULT_USER_ID = process.env.DEFAULT_USER_ID || '65b0e552dd31950a9b41c5fa'; // Default user ID for system operations
 
 /**
@@ -21,15 +18,15 @@ export const createPayment = async (req: Request, res: Response) => {
   try {
     console.log("[Payment Controller] Create payment request received");
     const startTime = Date.now();
-    
+
     // Extract payment details from request body
-    const { 
+    const {
       school_id,
-      amount, 
+      amount,
       callback_url,
       student_info,
       pg_key,
-      custom_order_id 
+      custom_order_id
     } = req.body;
 
     // Validate required fields
@@ -42,21 +39,21 @@ export const createPayment = async (req: Request, res: Response) => {
     }
 
     console.log(`[Payment Controller] Creating payment for school: ${school_id}, amount: ${amount}`);
-    
+
     try {
       // Get the user ID from the authenticated request
       const userId = (req as any).user?.id || DEFAULT_USER_ID;
-      
+
       // Use the payment service
       const paymentResult = await createCollectRequest({
         studentName: student_info.name,
         studentId: student_info.id,
         studentEmail: student_info.email,
-      amount,
-      school_id,
-      callback_url,
+        amount,
+        school_id,
+        callback_url,
         userId // Pass the user ID
-    });
+      });
 
       if (paymentResult.success) {
         return res.status(200).json({
@@ -65,7 +62,7 @@ export const createPayment = async (req: Request, res: Response) => {
           data: paymentResult.data
         });
       } else {
-      return res.status(400).json({
+        return res.status(400).json({
           success: false,
           message: paymentResult.error || "Failed to create payment request"
         });
@@ -95,15 +92,15 @@ export const processWebhook = async (req: Request, res: Response) => {
   try {
     // Log the entire webhook payload
     console.log('Webhook payload:', JSON.stringify(req.body, null, 2));
-    
+
     // Extract data from the webhook payload
-    const { 
-      status, 
-      amount, 
-      transaction_amount, 
-      details, 
-      custom_order_id, 
-      collect_request_id 
+    const {
+      status,
+      amount,
+      transaction_amount,
+      details,
+      custom_order_id,
+      collect_request_id
     } = req.body;
 
     if (!collect_request_id) {
@@ -148,7 +145,7 @@ export const processWebhook = async (req: Request, res: Response) => {
           data: {
             school_id: DEFAULT_SCHOOL_ID,
             trustee_id: DEFAULT_TRUSTEE_ID,
-            gateway_name: 'Edviron Payment Gateway not found order',
+            gateway_name: 'Mock Payment Gateway - Order not found',
             custom_order_id: custom_order_id !== 'NA' ? custom_order_id : `ORD-${Date.now()}`,
             collect_request_id,
             student_info: { name: 'Unknown', id: 'Unknown', email: 'Unknown' },
@@ -164,8 +161,8 @@ export const processWebhook = async (req: Request, res: Response) => {
       }
 
       // Determine payment status
-      const paymentStatus = status?.toString()?.toUpperCase() === 'SUCCESS' ? 'success' : 
-                           (status?.toString()?.toUpperCase() === 'FAILURE' || status?.toString()?.toUpperCase() === 'FAILED') ? 'failed' : 'pending';
+      const paymentStatus = status?.toString()?.toUpperCase() === 'SUCCESS' ? 'success' :
+        (status?.toString()?.toUpperCase() === 'FAILURE' || status?.toString()?.toUpperCase() === 'FAILED') ? 'failed' : 'pending';
 
       // Update OrderStatus
       if (order && order.orderStatus) {
@@ -197,13 +194,13 @@ export const processWebhook = async (req: Request, res: Response) => {
           }
         });
       }
-      
+
       // Update or create Transaction record
       if (order) {
         const existingTransaction = await prisma.transaction.findFirst({
           where: { order_id: order.id }
         });
-        
+
         if (existingTransaction) {
           // Update existing transaction
           await prisma.transaction.update({
@@ -242,7 +239,7 @@ export const processWebhook = async (req: Request, res: Response) => {
     } catch (dbError: any) {
       console.error('Database error in webhook processing:', dbError.message);
       console.error('Stack trace:', dbError.stack);
-      
+
       // Always return 200 for webhooks even if there's an error
       res.status(200).json({
         success: false,
@@ -252,7 +249,7 @@ export const processWebhook = async (req: Request, res: Response) => {
   } catch (error: any) {
     console.error('Process webhook error:', error.message);
     console.error('Stack trace:', error.stack);
-    
+
     // Always return 200 for webhooks
     res.status(200).json({
       success: false,
@@ -291,7 +288,7 @@ export const checkTransactionStatus = async (req: Request, res: Response) => {
 
     if (existingOrder) {
       console.log(`[Backend] Found existing order: ${existingOrder.id} for collectRequestId: ${collectRequestId}`);
-      
+
       // If order exists and has a success status, return that
       if (existingOrder?.orderStatus?.status === 'success') {
         console.log(`[Backend] Order ${existingOrder.id} already has success status, returning cached result`);
@@ -336,7 +333,7 @@ export const checkTransactionStatus = async (req: Request, res: Response) => {
     // If payment status is successful, update order and trigger webhook simulation
     if (paymentStatus === 'SUCCESS' || statusResponse.data?.status === 'success') {
       console.log('[Backend] Payment successful, updating order status');
-      
+
       // Find the order
       const order = await prisma.order.findFirst({
         where: { collect_request_id: collectRequestId },
@@ -372,12 +369,12 @@ export const checkTransactionStatus = async (req: Request, res: Response) => {
           });
           console.log(`[Backend] Created new success order status for order ${order.id}`);
         }
-        
+
         // Update or create transaction record
         const existingTransaction = await prisma.transaction.findFirst({
           where: { order_id: order.id }
         });
-        
+
         if (existingTransaction) {
           await prisma.transaction.update({
             where: { id: existingTransaction.id },
@@ -416,7 +413,7 @@ export const checkTransactionStatus = async (req: Request, res: Response) => {
 
         // Log webhook simulation
         console.log('[Backend] Simulating webhook for successful payment:', JSON.stringify(webhookData, null, 2));
-        
+
         try {
           // Log the webhook
           await prisma.webhookLog.create({
@@ -434,7 +431,7 @@ export const checkTransactionStatus = async (req: Request, res: Response) => {
       }
     } else if (paymentStatus === 'FAILED' || paymentStatus === 'FAILURE' || statusResponse.data?.status === 'failed') {
       console.log('[Backend] Payment failed, updating order status');
-      
+
       // Find the order
       const order = await prisma.order.findFirst({
         where: { collect_request_id: collectRequestId },
@@ -470,12 +467,12 @@ export const checkTransactionStatus = async (req: Request, res: Response) => {
           });
           console.log(`[Backend] Created new failed order status for order ${order.id}`);
         }
-        
+
         // Update or create transaction record
         const existingTransaction = await prisma.transaction.findFirst({
           where: { order_id: order.id }
         });
-        
+
         if (existingTransaction) {
           await prisma.transaction.update({
             where: { id: existingTransaction.id },
@@ -515,7 +512,7 @@ export const checkTransactionStatus = async (req: Request, res: Response) => {
     });
   } catch (error: any) {
     console.error('[Backend] Check transaction status error:', error);
-    
+
     // Try to give more details about the error
     if (error.response) {
       console.error('[Backend] Error response from external API:', {
@@ -524,7 +521,7 @@ export const checkTransactionStatus = async (req: Request, res: Response) => {
         headers: error.response.headers
       });
     }
-    
+
     res.status(500).json({
       success: false,
       message: 'Server error: ' + (error.message || 'Unknown error'),
@@ -543,37 +540,37 @@ export const getAllTransactions = async (req: Request, res: Response) => {
     const page = Number(req.query.page) || 1;
     const limit = Number(req.query.limit) || 10;
     const skip = (page - 1) * limit;
-    
+
     // Get filters
     const statusFilter = req.query.status?.toString();
     const searchFilter = req.query.search?.toString();
     const startDate = req.query.startDate?.toString();
     const endDate = req.query.endDate?.toString();
-    
+
     // Build where clause
     const where: any = {};
-    
+
     if (statusFilter && statusFilter !== 'all') {
       where.status = statusFilter;
     }
-    
+
     if (startDate) {
       where.payment_time = {
         ...(where.payment_time || {}),
         gte: new Date(startDate)
       };
     }
-    
+
     if (endDate) {
       where.payment_time = {
         ...(where.payment_time || {}),
         lte: new Date(endDate)
       };
     }
-    
+
     // Count total transactions with filters
     const totalTransactions = await prisma.transaction.count({ where });
-    
+
     // Get all transactions from Transaction model with pagination
     const transactions = await prisma.transaction.findMany({
       where,
@@ -592,16 +589,16 @@ export const getAllTransactions = async (req: Request, res: Response) => {
       });
 
       return {
-      collect_id: transaction.id,
+        collect_id: transaction.id,
         order_id: transaction.order_id,
-      school_id: transaction.school_id,
+        school_id: transaction.school_id,
         gateway: order?.gateway_name || 'Unknown',
         order_amount: transaction.amount,
         transaction_amount: transaction.amount,
         status: transaction.status,
         custom_order_id: order?.custom_order_id,
         student_info: order?.student_info,
-      created_at: transaction.createdAt,
+        created_at: transaction.createdAt,
         payment_time: transaction.payment_time,
       };
     }));
@@ -642,36 +639,36 @@ export const getTransactionsBySchool = async (req: Request, res: Response) => {
     const page = Number(req.query.page) || 1;
     const limit = Number(req.query.limit) || 10;
     const skip = (page - 1) * limit;
-    
+
     // Get filters
     const statusFilter = req.query.status?.toString();
     const searchFilter = req.query.search?.toString();
     const startDate = req.query.startDate?.toString();
     const endDate = req.query.endDate?.toString();
-    
+
     // Build where clause
     const where: any = {
       school_id: schoolId
     };
-    
+
     if (statusFilter && statusFilter !== 'all') {
       where.status = statusFilter;
     }
-    
+
     if (startDate) {
       where.payment_time = {
         ...(where.payment_time || {}),
         gte: new Date(startDate)
       };
     }
-    
+
     if (endDate) {
       where.payment_time = {
         ...(where.payment_time || {}),
         lte: new Date(endDate)
       };
     }
-    
+
     // Count total transactions with filters
     const totalTransactions = await prisma.transaction.count({ where });
 
@@ -693,16 +690,16 @@ export const getTransactionsBySchool = async (req: Request, res: Response) => {
       });
 
       return {
-      collect_id: transaction.id,
+        collect_id: transaction.id,
         order_id: transaction.order_id,
-      school_id: transaction.school_id,
+        school_id: transaction.school_id,
         gateway: order?.gateway_name || 'Unknown',
         order_amount: transaction.amount,
         transaction_amount: transaction.amount,
         status: transaction.status,
         custom_order_id: order?.custom_order_id,
         student_info: order?.student_info,
-      created_at: transaction.createdAt,
+        created_at: transaction.createdAt,
         payment_time: transaction.payment_time,
       };
     }));
@@ -739,32 +736,32 @@ export const getUserTransactions = async (req: Request, res: Response) => {
   try {
     // Get user ID from request
     const userId = (req as any).user?.id;
-    
+
     if (!userId) {
       return res.status(401).json({
         success: false,
         message: 'User not authenticated'
       });
     }
-    
+
     // Get pagination parameters
     const page = Number(req.query.page) || 1;
     const limit = Number(req.query.limit) || 10;
     const skip = (page - 1) * limit;
-    
+
     // Get filters
     const statusFilter = req.query.status?.toString();
     const startDate = req.query.startDate?.toString();
     const endDate = req.query.endDate?.toString();
-    
+
     // First find all orders for this user
     const userOrders = await prisma.order.findMany({
       where: { userId },
       select: { id: true }
     });
-    
+
     const orderIds = userOrders.map((order: any) => order.id);
-    
+
     if (orderIds.length === 0) {
       return res.status(200).json({
         success: true,
@@ -778,33 +775,33 @@ export const getUserTransactions = async (req: Request, res: Response) => {
         }
       });
     }
-    
+
     // Build where clause for transactions
     const where: any = {
       order_id: { in: orderIds }
     };
-    
+
     if (statusFilter && statusFilter !== 'all') {
       where.status = statusFilter;
     }
-    
+
     if (startDate) {
       where.payment_time = {
         ...(where.payment_time || {}),
         gte: new Date(startDate)
       };
     }
-    
+
     if (endDate) {
       where.payment_time = {
         ...(where.payment_time || {}),
         lte: new Date(endDate)
       };
     }
-    
+
     // Count total transactions with filters
     const totalTransactions = await prisma.transaction.count({ where });
-    
+
     // Get user transactions
     const transactions = await prisma.transaction.findMany({
       where,
@@ -812,7 +809,7 @@ export const getUserTransactions = async (req: Request, res: Response) => {
       skip,
       take: limit
     });
-    
+
     // Format response
     const formattedTransactions = await Promise.all(transactions.map(async (transaction: any) => {
       // Get associated order details
@@ -834,10 +831,10 @@ export const getUserTransactions = async (req: Request, res: Response) => {
         payment_time: transaction.payment_time,
       };
     }));
-    
+
     // Calculate pagination data
     const totalPages = Math.ceil(totalTransactions / limit);
-    
+
     res.status(200).json({
       success: true,
       data: {
@@ -878,10 +875,10 @@ export const getTransactionStatus = async (req: Request, res: Response) => {
     });
 
     if (!order) {
-      console.error(`Transaction not found for ID: ${customOrderId}`, { 
+      console.error(`Transaction not found for ID: ${customOrderId}`, {
         searchedBy: 'custom_order_id and collect_request_id'
       });
-      
+
       return res.status(404).json({
         success: false,
         message: 'Transaction not found',
@@ -895,12 +892,12 @@ export const getTransactionStatus = async (req: Request, res: Response) => {
 
     if (!transaction) {
       console.error(`Transaction record not found for order ID: ${order.id}`);
-      
+
       // Fall back to order status
       const orderStatus = await prisma.orderStatus.findFirst({
         where: { collect_id: order.id }
       });
-      
+
       return res.status(200).json({
         success: true,
         data: {

@@ -50,8 +50,8 @@ A comprehensive backend API for the Edviron school fee management system, built 
    PORT=4000
    MONGODB_URI=mongodb+srv://your-mongodb-uri
    JWT_SECRET=your-jwt-secret
-   PG_KEY=edvtest01
-   PG_API_KEY=your-payment-gateway-api-key
+   PG_KEY=mock-payment-gateway-secret
+   PG_API_URL=http://localhost:5001/api
    SCHOOL_ID=your-default-school-id
    CLIENT_URL=http://localhost:3000
    FRONTEND_URL=http://localhost:3000

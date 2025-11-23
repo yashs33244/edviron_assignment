@@ -1,6 +1,25 @@
-version: "3.8"
-
 services:
+  payment-gateway:
+    build:
+      context: ./payment-gateway
+      dockerfile: Dockerfile
+    container_name: edviron-payment-gateway
+    ports:
+      - "5001:5001"
+    environment:
+      - PORT=5001
+      - JWT_SECRET=mock-payment-gateway-secret
+      - GATEWAY_URL=http://localhost:5001
+      - NODE_ENV=production
+    restart: unless-stopped
+    networks:
+      - edviron-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5001/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
   backend:
     image: yashs3324/edviron-backend:latest
     container_name: edviron-backend
@@ -10,14 +29,16 @@ services:
     ports:
       - "4000:4000"
     environment:
-      - PG_KEY=edvtest01
-      - PG_API_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0cnVzdGVlSWQiOiI2NWIwZTU1MmRkMzE5NTBhOWI0MWM1YmEiLCJJbmRleE9mQXBpS2V5Ijo2LCJpYXQiOjE3MTE2MjIyNzAsImV4cCI6MTc0MzE3OTg3MH0.Rye77Dp59GGxwCmwWekJHRj6edXWJnff9finjMhxKuw
+      - PG_KEY=mock-payment-gateway-secret
+      - PG_API_URL=http://payment-gateway:5001/api
       - SCHOOL_ID=65b0e6293e9f76a9694d84b4
       - MONGODB_URI=mongodb+srv://yash:12345678%40123@cluster0.tnfs0tz.mongodb.net/mydb?retryWrites=true&w=majority
       - JWT_SECRET=dfgdhfgjkgfds
       - PORT=4000
       - CLIENT_URL=https://edviron.itsyash.space
       - FRONTEND_URL=https://edviron.itsyash.space
+    depends_on:
+      - payment-gateway
     restart: unless-stopped
     networks:
       - edviron-network
@@ -28,16 +49,17 @@ services:
     build:
       context: ./fe
       dockerfile: Dockerfile
+      args:
+        - NEXT_PUBLIC_API_URL=http://localhost:4000
+        - NEXT_PUBLIC_PAYMENT_GATEWAY_URL=http://localhost:5001
     ports:
       - "3000:3000"
     environment:
       - NODE_ENV=production
       - NEXT_TELEMETRY_DISABLED=1
-      - NEXT_PUBLIC_API_URL=https://edbe.itsyash.space
-      - NEXT_PUBLIC_PG_API_URL=https://dev-vanilla.edviron.com/erp
-      - NEXT_PUBLIC_PG_KEY=edvtest01
     depends_on:
       - backend
+      - payment-gateway
     restart: unless-stopped
     networks:
       - edviron-network

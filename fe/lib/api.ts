@@ -1,12 +1,6 @@
 import axios from "axios"
-// Import jsonwebtoken conditionally based on environment
-const jwt = typeof window === 'undefined' 
-  ? require('jsonwebtoken')  // Server-side only
-  : null  // Client-side will not use this
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "https://edbe.itsyash.space"
-const PG_API_URL = process.env.NEXT_PUBLIC_PG_API_URL || "https://dev-vanilla.edviron.com/erp"
-const PG_KEY = process.env.NEXT_PUBLIC_PG_KEY || "edvtest01"
 
 const api = axios.create({
   baseURL: API_URL,
@@ -293,9 +287,7 @@ export const createPayment = async (paymentData: {
       callback_url: paymentData.callback_url,
       student_info: paymentData.student_info,
       // Include custom_order_id if provided
-      custom_order_id: paymentData.custom_order_id,
-      // Send PG_KEY to server so it can use it for signing
-      pg_key: PG_KEY
+      custom_order_id: paymentData.custom_order_id
     }
     
     const response = await api.post("/api/payments/create-payment", requestData)
